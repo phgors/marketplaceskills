@@ -20,7 +20,7 @@
 
 | 文件 | 改动 |
 | --- | --- |
-| `skills/engineering/tdd/SKILL.md` | description 改为 `Use ONLY when …`(门控);正文新增 `## Not the default` 一节 |
+| `skills/engineering/tdd/SKILL.md` | description 改为 `Use ONLY when …`(门控);正文新增 `## Not the default` 一节;description 用单引号包裹,否则含 `: ` 会被 YAML 解析失败(见下方校验) |
 | `skills/engineering/implement/SKILL.md` | 原无条件 `Call the Skill tool with "tdd"` -> 默认直建 + 现有测试验证 + 说明未覆盖改动 |
 | `skills/engineering/implement-spec/SKILL.md` | implementer 子代理的 tdd 委托 -> 默认直建 + 现有测试验证 |
 | `skills/engineering/ask-matt/SKILL.md` | 主流程描述改为直接实现 + 现有测试验证;TDD 标注为 the exception, not the default |
@@ -60,23 +60,53 @@ grep -l "builds the ticket directly" skills/engineering/implement-spec/SKILL.md
 grep -l "TDD is the exception, not the default" skills/engineering/ask-matt/SKILL.md
 ```
 
+### 1.5 frontmatter 校验(合并后必跑)
+
+上游带 `scripts/check-frontmatter.mjs` 与 `.github/workflows/check.yml`,用严格的
+YAML 解析器校验每个 `SKILL.md` 的 frontmatter——解析失败的技能在部分安装器里会被
+静默跳过,所以 `push` 前必须通过:
+
+```bash
+npm ci
+npm run check-frontmatter
+```
+
+已知坑:改写过的 description 里只要出现 `: `(冒号+空格),就必须用单引号包裹整行,
+否则报 `Nested mappings are not allowed in compact mappings`。`tdd` 的
+description 就属于这种情况。
+
 ### 2. 版本 bump
 
 `package.json` 与 `.claude-plugin/plugin.json` 两处同步改为
-`<merge 后的上游版本>-phgors.<n>`(上游用 changesets 同步这两处,fork 手动同步)。
+`<上游版本>-phgors.<n>`(上游用 changesets 同步这两处,fork 手动同步)。
 不 bump 则 ZCode 侧看不到更新。纯文档类 commit(如只改本文件)不需要 bump。
+
+上游不一定在每次合并前都发过版:上游 `package.json` 停留在旧版本、changeset 攒在
+`.changeset/` 里是常态(本 fork 没有跑 release workflow,GitHub Actions 从未执行过,
+上游那套自动发版在 fork 上不存在)。因此:
+
+- `<上游版本>` 取合并后 `package.json` 里的上游基线;没变就保持不变。
+- `<n>` 在上游基线未变时**递增**,不要重置为 `.1`——版本号降级会让 ZCode 认不出更新。
+- `.changeset/` 里的待发布项原样保留,不自行 `changeset version`、不手改 `CHANGELOG.md`。
 
 ### 3. push + ZCode 更新
 
 ```bash
 git push origin main
-node ~/Applications/zcode/resources/glm/zcode.cjs plugins update mattpocock-skills@phgors-skills
+node /opt/ZCode/resources/glm/zcode.cjs plugins update mattpocock-skills@phgors-skills
+```
+
+`zcode.cjs` 的实际位置随安装方式而变(本机为 `/opt/ZCode/resources/glm/zcode.cjs`,
+旧版安装器在 `~/Applications/zcode/resources/glm/zcode.cjs`)。拿不准时先定位:
+
+```bash
+ls /opt/ZCode/resources/glm/zcode.cjs ~/Applications/zcode/resources/glm/zcode.cjs 2>/dev/null
 ```
 
 `update` 拿不到新 commit 时,兜底重挂渠道:
 
 ```bash
-ZC="node ~/Applications/zcode/resources/glm/zcode.cjs"
+ZC="node /opt/ZCode/resources/glm/zcode.cjs"
 $ZC plugins uninstall mattpocock-skills@phgors-skills --force
 $ZC plugins marketplace remove phgors-skills
 $ZC plugins marketplace add https://github.com/phgors/marketplaceskills.git

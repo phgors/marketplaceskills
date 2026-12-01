@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Test-driven development. Use ONLY when the user explicitly asks for TDD, test-first, or "red-green-refactor", or when the change touches high-risk/complex logic (protocol parsing & encoding/decoding, crypto/authentication, routing & load-balancing decisions, concurrency & state machines, configuration migration). Not the default: ordinary work is implemented directly, then verified with existing tests.
+description: 'Test-driven development. Use ONLY when the user explicitly asks for TDD, test-first, or "red-green-refactor", or when the change touches high-risk/complex logic (protocol parsing & encoding/decoding, crypto/authentication, routing & load-balancing decisions, concurrency & state machines, configuration migration). Not the default: ordinary work is implemented directly, then verified with existing tests.'
 ---
 
 # Test-Driven Development
